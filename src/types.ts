@@ -49,6 +49,7 @@ export interface WorkoutDay {
   title: string;
   subtitle: string;
   totalMinutes: number;
+  phase1TotalMinutes?: number;
   timeBreakdown: {
     warmup: string;
     strength: string;
@@ -56,6 +57,14 @@ export interface WorkoutDay {
     cardio: string;
     cooldown: string;
   };
+  phase1TimeBreakdown?: {
+    warmup: string;
+    strength: string;
+    core: string;
+    cardio: string;
+    cooldown: string;
+  };
+  phase2UnlockIds?: string[];
   warmupSteps: string[];
   cooldownSteps: string[];
   recoveryNote?: string;

@@ -1,4 +1,4 @@
-import { BedDouble, CheckCircle2, Clock, Flame, Footprints, Sparkles } from 'lucide-react';
+import { BedDouble, CheckCircle2, Clock, Flame, Footprints, Lock, Sparkles } from 'lucide-react';
 import { WORKOUT_DAYS } from '../data/workouts';
 import type { DayId, Exercise, ExerciseLog, PhaseId, WorkoutSessionRecord } from '../types';
 import { ExerciseCard } from './ExerciseCard';
@@ -31,9 +31,16 @@ export function WorkoutView({
   onOpenGymPhotoModal,
 }: WorkoutViewProps) {
   const day = WORKOUT_DAYS.find((d) => d.id === selectedDay) ?? WORKOUT_DAYS[0];
+  const deferredIds = currentPhase === 1 ? (day.phase2UnlockIds ?? []) : [];
+  const activeExercises = day.exercises.filter((ex) => !deferredIds.includes(ex.id));
+  const deferredExercises = day.exercises.filter((ex) => deferredIds.includes(ex.id));
+  const displayMinutes =
+    currentPhase === 1 && day.phase1TotalMinutes ? day.phase1TotalMinutes : day.totalMinutes;
+  const displayBreakdown =
+    currentPhase === 1 && day.phase1TimeBreakdown ? day.phase1TimeBreakdown : day.timeBreakdown;
 
-  const totalExercises = day.exercises.length;
-  const finishedExercises = day.exercises.filter((ex) => {
+  const totalExercises = activeExercises.length;
+  const finishedExercises = activeExercises.filter((ex) => {
     const log = session?.exercises?.[ex.id];
     return log && log.sets.length > 0 && log.sets.every((s) => s.completed);
   }).length;
@@ -111,14 +118,14 @@ export function WorkoutView({
           )}
         </div>
 
-        {/* 60-Minute Allocation */}
+        {/* Time Allocation */}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {[
-            { label: '总时长目标', val: `约 ${day.totalMinutes} 分钟`, tone: 'bg-slate-900 text-white' },
-            { label: '热身激活', val: day.timeBreakdown.warmup, tone: 'bg-slate-50 text-slate-800' },
-            { label: '主力量训练', val: day.timeBreakdown.strength, tone: 'bg-slate-50 text-slate-800' },
-            { label: '腹部 + 有氧', val: `${day.timeBreakdown.core} + ${day.timeBreakdown.cardio}`, tone: 'bg-orange-50 text-orange-900' },
-            { label: '拉伸放松', val: day.timeBreakdown.cooldown, tone: 'bg-emerald-50 text-emerald-900' },
+            { label: '总时长目标', val: `约 ${displayMinutes} 分钟`, tone: 'bg-slate-900 text-white' },
+            { label: '热身激活', val: displayBreakdown.warmup, tone: 'bg-slate-50 text-slate-800' },
+            { label: '主力量训练', val: displayBreakdown.strength, tone: 'bg-slate-50 text-slate-800' },
+            { label: '腹部 + 有氧', val: `${displayBreakdown.core} + ${displayBreakdown.cardio}`, tone: 'bg-orange-50 text-orange-900' },
+            { label: '拉伸放松', val: displayBreakdown.cooldown, tone: 'bg-emerald-50 text-emerald-900' },
           ].map((item) => (
             <div key={item.label} className={`rounded-xl px-3 py-2 text-xs ${item.tone}`}>
               <div className="opacity-75">{item.label}</div>
@@ -165,7 +172,7 @@ export function WorkoutView({
           <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
             <div className="flex items-center gap-2 text-sm font-bold text-amber-900">
               <Flame className="h-4 w-4 text-amber-600" />
-              训前热身（{day.timeBreakdown.warmup}）
+              训前热身（{displayBreakdown.warmup}）
             </div>
             <ul className="mt-2 space-y-1 text-xs leading-relaxed text-amber-950">
               {day.warmupSteps.map((st, idx) => (
@@ -179,7 +186,7 @@ export function WorkoutView({
 
           {/* Ordered Exercises */}
           <div className="space-y-4">
-            {day.exercises.map((ex, idx) => (
+            {activeExercises.map((ex, idx) => (
               <ExerciseCard
                 key={ex.id}
                 index={idx}
@@ -194,11 +201,33 @@ export function WorkoutView({
             ))}
           </div>
 
+          {deferredExercises.length > 0 && (
+            <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-100/80 p-4 text-xs text-slate-600">
+              <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                <Lock className="h-4 w-4 text-slate-500" />
+                第 5 周（进阶强化期）自动解锁的辅助动作
+              </div>
+              <p className="mt-1 leading-relaxed">
+                前 4 周为新手适应期，已主动精简以下孤立辅助动作以防过度酸痛，控制单次约 50 分钟完成；在顶部将进度切换到第 5 周及以上时会自动显示：
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {deferredExercises.map((ex) => (
+                  <span
+                    key={ex.id}
+                    className="rounded-lg bg-white px-2.5 py-1 font-semibold text-slate-700 ring-1 ring-slate-200"
+                  >
+                    {ex.name}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Cooldown Card */}
           <section className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-900">
               <Clock className="h-4 w-4 text-emerald-600" />
-              训后整理与拉伸（{day.timeBreakdown.cooldown}）
+              训后整理与拉伸（{displayBreakdown.cooldown}）
             </div>
             <ul className="mt-2 space-y-1 text-xs leading-relaxed text-emerald-950">
               {day.cooldownSteps.map((st, idx) => (
